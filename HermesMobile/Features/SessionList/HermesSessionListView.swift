@@ -627,6 +627,10 @@ struct HermesSessionListView: View {
         } primaryAction: {
             openNewSession()
         }
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.45)
+                .onEnded { _ in SessionHaptics.profileMenuOpened(isEnabled: isHapticsEnabled) }
+        )
         .disabled(!canOpenNewSession)
     }
 

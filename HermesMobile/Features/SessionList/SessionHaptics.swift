@@ -30,6 +30,10 @@ enum SessionHaptics {
         emit(.selection, isEnabled: isEnabled, performer: performer)
     }
 
+    static func profileMenuOpened(isEnabled: Bool, performer: Performer? = nil) {
+        emit(.lightImpact, isEnabled: isEnabled, performer: performer)
+    }
+
     private static func emit(_ feedback: SessionHapticFeedback, isEnabled: Bool, performer: Performer?) {
         guard isEnabled else { return }
         (performer ?? Self.perform)(feedback)
