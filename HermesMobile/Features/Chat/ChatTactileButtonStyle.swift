@@ -131,6 +131,9 @@ struct ChatUIKitMenuButton<Label: View>: View {
     @Environment(\.isEnabled) private var isEnabled
 
     private let menu: () -> UIMenu
+    private let action: (() -> Void)?
+    private let menuWillOpen: (() -> Void)?
+    private let accessibilityLabel: String?
     private let label: Label
     private let horizontalPadding: CGFloat
     private let verticalPadding: CGFloat
@@ -138,11 +141,17 @@ struct ChatUIKitMenuButton<Label: View>: View {
     init(
         horizontalPadding: CGFloat = 0,
         verticalPadding: CGFloat = 0,
+        action: (() -> Void)? = nil,
+        menuWillOpen: (() -> Void)? = nil,
+        accessibilityLabel: String? = nil,
         @ViewBuilder label: () -> Label,
         menu: @escaping () -> UIMenu
     ) {
         self.label = label()
         self.menu = menu
+        self.action = action
+        self.menuWillOpen = menuWillOpen
+        self.accessibilityLabel = accessibilityLabel
         self.horizontalPadding = horizontalPadding
         self.verticalPadding = verticalPadding
     }
@@ -154,10 +163,13 @@ struct ChatUIKitMenuButton<Label: View>: View {
                 ChatUIKitMenuButtonBacker(
                     horizontalPadding: horizontalPadding,
                     verticalPadding: verticalPadding,
+                    action: action,
+                    menuWillOpen: menuWillOpen,
+                    accessibilityLabel: accessibilityLabel,
                     menu: menu
                 )
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: accessibilityLabel == nil ? .combine : .ignore)
             .accessibilityAddTraits(.isButton)
     }
 }
@@ -167,10 +179,13 @@ private struct ChatUIKitMenuButtonBacker: UIViewControllerRepresentable {
 
     let horizontalPadding: CGFloat
     let verticalPadding: CGFloat
+    let action: (() -> Void)?
+    let menuWillOpen: (() -> Void)?
+    let accessibilityLabel: String?
     let menu: () -> UIMenu
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(menu: menu)
+        Coordinator(menu: menu, action: action, menuWillOpen: menuWillOpen)
     }
 
     func makeUIViewController(context: Context) -> ChatMenuButtonHostController {
@@ -179,16 +194,34 @@ private struct ChatUIKitMenuButtonBacker: UIViewControllerRepresentable {
 
         controller.setHitPadding(horizontal: horizontalPadding, vertical: verticalPadding)
         button.menu = deferredMenu(using: context.coordinator)
+        button.showsMenuAsPrimaryAction = action == nil
+        if action != nil {
+            button.addAction(
+                UIAction { _ in context.coordinator.action?() },
+                for: .primaryActionTriggered
+            )
+        }
         button.isEnabled = isEnabled
-        button.isAccessibilityElement = false
+        applyAccessibility(to: button)
 
         return controller
     }
 
     func updateUIViewController(_ uiViewController: ChatMenuButtonHostController, context: Context) {
+        let button = uiViewController.button
         context.coordinator.menu = menu
+        context.coordinator.action = action
+        context.coordinator.menuWillOpen = menuWillOpen
         uiViewController.setHitPadding(horizontal: horizontalPadding, vertical: verticalPadding)
-        uiViewController.button.isEnabled = isEnabled
+        button.isEnabled = isEnabled
+        button.showsMenuAsPrimaryAction = action == nil
+        applyAccessibility(to: button)
+    }
+
+    private func applyAccessibility(to button: UIButton) {
+        button.isAccessibilityElement = accessibilityLabel != nil
+        button.accessibilityLabel = accessibilityLabel
+        button.accessibilityTraits = accessibilityLabel == nil ? [] : .button
     }
 
     func sizeThatFits(
@@ -204,15 +237,20 @@ private struct ChatUIKitMenuButtonBacker: UIViewControllerRepresentable {
 
     final class Coordinator {
         var menu: () -> UIMenu
+        var action: (() -> Void)?
+        var menuWillOpen: (() -> Void)?
 
-        init(menu: @escaping () -> UIMenu) {
+        init(menu: @escaping () -> UIMenu, action: (() -> Void)?, menuWillOpen: (() -> Void)?) {
             self.menu = menu
+            self.action = action
+            self.menuWillOpen = menuWillOpen
         }
     }
 
     private func deferredMenu(using coordinator: Coordinator) -> UIMenu {
         UIMenu(children: [
             UIDeferredMenuElement.uncached { completion in
+                coordinator.menuWillOpen?()
                 completion(coordinator.menu().children)
             }
         ])

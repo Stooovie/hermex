@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import UIKit
 
 struct HermesSessionListEntry: Hashable, Identifiable {
     let id = UUID()
@@ -620,27 +621,27 @@ struct HermesSessionListView: View {
     }
 
     private var newSessionButton: some View {
-        Menu {
-            newSessionProfileChoices
-        } label: {
+        ChatUIKitMenuButton(
+            horizontalPadding: 8,
+            verticalPadding: 8,
+            action: { openNewSession() },
+            menuWillOpen: { SessionHaptics.profileMenuOpened(isEnabled: isHapticsEnabled) },
+            accessibilityLabel: String(localized: "New Session")
+        ) {
             Label("New Session", systemImage: "square.and.pencil")
-        } primaryAction: {
-            openNewSession()
+        } menu: {
+            newSessionProfileMenu
         }
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.45)
-                .onEnded { _ in SessionHaptics.profileMenuOpened(isEnabled: isHapticsEnabled) }
-        )
         .disabled(!canOpenNewSession)
     }
 
-    @ViewBuilder private var newSessionProfileChoices: some View {
+    private var newSessionProfileMenu: UIMenu {
         let names = viewModel.hermesProfiles.isEmpty ? [profile].compactMap { $0 } : viewModel.hermesProfiles
-        ForEach(names, id: \.self) { name in
-            Toggle(isOn: Binding(get: { name == profile }, set: { _ in openNewSession(in: name) })) {
-                Text(verbatim: name)
+        return UIMenu(children: names.map { name in
+            UIAction(title: name, state: name == profile ? .on : .off) { _ in
+                openNewSession(in: name)
             }
-        }
+        })
     }
 
     private var canOpenNewSession: Bool { !viewModel.isViewingCachedData && profile != nil }
