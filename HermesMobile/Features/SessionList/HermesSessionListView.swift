@@ -56,6 +56,7 @@ struct HermesSessionListView: View {
     @State private var viewModel: SessionListViewModel
     @State private var navigation: HermesSessionListNavigation
     @State private var actionToast = ActionToastState()
+    @State private var pendingNewSessionProfile: String?
     @FocusState private var isSearchFieldFocused: Bool
     @State private var searchRequests = 0
     @State private var draftRows: Set<ChatDraftStore.DraftRow> = []
@@ -372,6 +373,11 @@ struct HermesSessionListView: View {
             if old != nil, new == nil { requestRating(at: .returnedToSessionList) }
             if let new, viewModel.hermesCoveringChat != nil { viewModel.coverHermes(byChat: covers.building(new).listedKeys) }
         }
+        .onChange(of: pendingNewSessionProfile) { _, name in
+            guard let name else { return }
+            pendingNewSessionProfile = nil
+            openNewSession(in: name)
+        }
         .onChange(of: viewModel.sessions.count, initial: true) { LaunchSignpost.end(rows: viewModel.sessions.count) }
         .onChange(of: scenePhase) {
             if scenePhase == .background { wasBackgrounded = true }
@@ -624,7 +630,7 @@ struct HermesSessionListView: View {
         ChatUIKitMenuButton(
             horizontalPadding: 8,
             verticalPadding: 8,
-            action: { openNewSession() },
+            action: { pendingNewSessionProfile = profile },
             menuWillOpen: { SessionHaptics.profileMenuOpened(isEnabled: isHapticsEnabled) },
             accessibilityLabel: String(localized: "New Session")
         ) {
@@ -639,7 +645,7 @@ struct HermesSessionListView: View {
         let names = viewModel.hermesProfiles.isEmpty ? [profile].compactMap { $0 } : viewModel.hermesProfiles
         return UIMenu(children: names.map { name in
             UIAction(title: name, state: name == profile ? .on : .off) { _ in
-                openNewSession(in: name)
+                pendingNewSessionProfile = name
             }
         })
     }
