@@ -620,17 +620,36 @@ struct HermesSessionListView: View {
     }
 
     private var newSessionButton: some View {
-        Button("New Session", systemImage: "square.and.pencil", action: openNewSession)
-            .disabled(!canOpenNewSession)
+        Menu {
+            newSessionProfileChoices
+        } label: {
+            Label("New Session", systemImage: "square.and.pencil")
+        } primaryAction: {
+            openNewSession()
+        }
+        .disabled(!canOpenNewSession)
+    }
+
+    @ViewBuilder private var newSessionProfileChoices: some View {
+        let names = viewModel.hermesProfiles.isEmpty ? [profile].compactMap { $0 } : viewModel.hermesProfiles
+        ForEach(names, id: \.self) { name in
+            Toggle(isOn: Binding(get: { name == profile }, set: { _ in openNewSession(in: name) })) {
+                Text(verbatim: name)
+            }
+        }
     }
 
     private var canOpenNewSession: Bool { !viewModel.isViewingCachedData && profile != nil }
 
     private func openNewSession() {
-        guard canOpenNewSession, let profile else { return }
+        openNewSession(in: profile)
+    }
+
+    private func openNewSession(in named: String?) {
+        guard canOpenNewSession, let target = named else { return }
         let cwd = viewModel.hermesNewSessionFolder(lane: showsProjects ? selectedProjectID : nil)
         prepareRootSelection()
-        covers.chat = HermesSessionChat(server: entry.server, connection: entry.connection, target: .new(profile: profile, cwd: cwd))
+        covers.chat = HermesSessionChat(server: entry.server, connection: entry.connection, target: .new(profile: target, cwd: cwd))
     }
 
     private var sceneActions: HermexSceneActions {

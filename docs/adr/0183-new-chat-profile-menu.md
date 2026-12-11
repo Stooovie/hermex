@@ -16,4 +16,8 @@ The modifier renders the button bare when there is no choice to offer, because a
 
 `newChatProfiles` returns nothing in single profile mode, when the server reports one profile, and drops profiles without a `name` (the sidebar picker disables those rows for the same reason). Below two choices a menu would only repeat what the tap does.
 
-Lives in: `HermesMobile/Features/SessionList/SessionListView.swift`, `HermesMobile/Features/SessionList/SessionListComponents.swift`, `HermesMobile/Features/SessionList/SessionListViewModel.swift`
+## Two homes, two new-chat controls
+
+A Hermes host (the default kind) renders `HermesServerHome` → `HermesSessionListView`, whose New Session button is a `Menu` with `primaryAction`: a toolbar `Menu` costs no styling, so it gets the reliable long-press path. A legacy `hermes-webui` host renders `SessionListView`, whose floating capsule owns its press animation through `SessionListFloatingChatButtonStyle` and therefore keeps the button and hangs the list off a `.contextMenu`. Changing only one of the two ships the feature to half the hosts and looks like nothing happened on the other — the Hermes half is the one most installs actually see.
+
+Lives in: `HermesMobile/Features/SessionList/SessionListView.swift`, `HermesMobile/Features/SessionList/HermesSessionListView.swift`, `HermesMobile/Features/SessionList/SessionListComponents.swift`, `HermesMobile/Features/SessionList/SessionListViewModel.swift`
